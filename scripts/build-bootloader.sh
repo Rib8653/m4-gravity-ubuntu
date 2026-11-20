@@ -19,6 +19,7 @@ need make cargo rustc python3 dpkg-deb
 PKG="$SRC/gravity-packages"
 M1N1="$SRC/bootloader"
 VERSION="${BOOTLOADER_VERSION}-${BOOTLOADER_DEB_REVISION}"
+skip_if_built "$DEBS/gravity-bootloader_${VERSION}_arm64.deb"
 
 rustup_target=aarch64-unknown-none-softfloat
 libdir="$(rustc --print target-libdir --target "$rustup_target" 2>/dev/null || true)"

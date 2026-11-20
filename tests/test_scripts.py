@@ -161,5 +161,62 @@ class InitramfsHookTest(unittest.TestCase):
             self.assertEqual(r.stdout.strip(), "", rel)
 
 
+class MacosBuildTest(unittest.TestCase):
+    """macos/build.sh against a fake docker that records its arguments."""
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        bindir = self.tmp / "bin"
+        bindir.mkdir()
+        self.log = self.tmp / "docker.log"
+        fake = bindir / "docker"
+        fake.write_text(
+            "#!/bin/bash\n"
+            "printf '%s\\0' \"$@\" >> \"$DOCKER_LOG\"; printf '\\036' >> \"$DOCKER_LOG\"\n"
+            "case \"$1\" in info) [ \"$2\" = --format ] && { [[ $3 == *NCPU* ]] && echo 8 || echo 17179869184; }; exit 0 ;; esac\n"
+            "exit 0\n")
+        fake.chmod(0o755)
+        self.env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}", DOCKER_LOG=str(self.log))
+
+    def calls(self):
+        return [c.split("\0")[:-1] for c in self.log.read_text().split("\x1e") if c]
+
+    def test_full_build_command(self):
+        r = subprocess.run([str(TOP / "macos/build.sh"), "--flavor", "kubuntu", "kernel", "mesa"],
+                           env=self.env, text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        runs = [c for c in self.calls() if c and c[0] == "run"]
+        self.assertEqual(len(runs), 1)
+        argv = runs[0]
+        self.assertIn("--privileged", argv)
+        self.assertIn("linux/arm64", argv)
+        self.assertIn(f"{TOP}:/src", argv)
+        self.assertIn("gravity-ubuntu-work:/work", argv)
+        for env in ("WORK=/work", "OUT=/work/out", "FLAVOR=kubuntu", "FLAVORS=kubuntu",
+                    "BASE_URL=http://localhost:8000"):
+            self.assertIn(env, argv)
+        script = argv[-1]
+        self.assertEqual(argv[-3:-1], ["bash", "-c"])
+        self.assertIn("make  kernel mesa", script)
+        subprocess.run(["bash", "-n", "-c", script], check=True)
+
+    def test_bad_flavor(self):
+        r = subprocess.run([str(TOP / "macos/build.sh"), "--flavor", "fedora"],
+                           env=self.env, text=True, capture_output=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--flavor must be", r.stderr)
+
+    def test_no_runtime(self):
+        env = dict(self.env, PATH="/usr/bin:/bin")
+        r = subprocess.run([str(TOP / "macos/build.sh")], env=env, text=True, capture_output=True)
+        for rt in ("docker", "podman"):
+            if shutil.which(rt, path=env["PATH"]) and subprocess.run(
+                    [rt, "info"], capture_output=True).returncode == 0:
+                self.skipTest("a real container runtime is running")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("OrbStack", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -65,7 +65,47 @@ macOS boot picker
                                 └─ Ubuntu (ext4 /)
 ```
 
-## Building
+## Building on macOS (easiest)
+
+You can build everything on the M4 Mac mini itself, then install from the same Mac.
+
+1. Install and start a Docker-compatible runtime: [OrbStack](https://orbstack.dev)
+   (lightweight), Docker Desktop, or Colima
+   (`brew install colima docker && colima start --cpu 8 --memory 12 --disk 150`).
+   Give it **at least 8 GB of memory and about 120 GB of disk**.
+2. In Terminal:
+
+   ```sh
+   git clone -b ubuntu-m4-port https://github.com/rib8653/m4-gravity-ubuntu
+   cd m4-gravity-ubuntu
+   macos/build.sh                  # or: macos/build.sh --flavor kubuntu
+   ```
+
+   This builds the kernel, m1n1, U-Boot, Mesa and the image, then writes the
+   installer files to `out/installer/`. It takes several hours the first
+   time. If it stops, run the same command again: packages that are already
+   built are skipped (`REBUILD=1 macos/build.sh ...` forces a rebuild).
+   You can also run single steps, for example `macos/build.sh mesa`.
+3. Free the build space first. The installer shrinks the same disk, and the
+   files in `out/installer/` are kept. Then serve the files and install:
+
+   ```sh
+   macos/build.sh --clean          # deletes the ~80 GB build volume
+   macos/serve.sh                  # leave this running
+   # in a second Terminal window:
+   curl -fsSL http://localhost:8000/bootstrap-ubuntu.sh | sh
+   ```
+
+**How it works:** `macos/build.sh` runs the normal Linux build (the
+`Makefile` below) in a native arm64 Ubuntu 26.04 container. The Linux kernel
+needs a case-sensitive filesystem, and the image needs `dpkg`, `apt` and
+`chroot`, so a macOS filesystem won't do. All build state stays on the Docker
+volume `gravity-ubuntu-work`, and only `out/installer/` comes back to your Mac.
+Docker Desktop can take a while to hand freed space back to macOS. OrbStack
+returns it right away.
+To look around inside the build container, run `macos/build.sh --shell`.
+
+## Building on Linux
 
 The build runs best on an **arm64** Linux machine running Ubuntu 26.04: an
 Ubuntu VM on the Mac mini itself, an arm64 cloud server, or a GitHub

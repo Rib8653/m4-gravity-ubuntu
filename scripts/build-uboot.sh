@@ -11,6 +11,7 @@ need make gcc bison flex python3 dpkg-deb
 PKG="$SRC/gravity-packages/uboot-tools"
 UBOOT="$SRC/u-boot"
 VERSION="${UBOOT_VERSION}-${UBOOT_DEB_REVISION}"
+skip_if_built "$DEBS/u-boot-gravity-apple_${VERSION}_arm64.deb"
 
 log "Applying the U-Boot patch stack from uboot-tools.spec"
 # "Patch123: https://.../commit/abc.patch#/asahi-abc.patch" -> asahi-abc.patch

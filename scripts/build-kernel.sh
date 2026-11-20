@@ -11,6 +11,8 @@
 # Environment: KERNEL_BASE_CONFIG, KERNEL_CONFIG_ONLY=1 (stop after the
 # config step), JOBS.
 . "$(dirname "$0")/lib.sh"
+[[ "${KERNEL_CONFIG_ONLY:-0}" == 1 ]] ||
+    skip_if_built "$DEBS/linux-image-${LINUX_VERSION}${KERNEL_LOCALVERSION}_${LINUX_VERSION}-${KERNEL_DEB_REVISION}_arm64.deb"
 need make gcc bc bison flex python3 rsync dpkg-deb
 
 "$TOP/scripts/fetch-sources.sh" linux

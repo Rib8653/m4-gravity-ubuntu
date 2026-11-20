@@ -123,3 +123,14 @@ make_deb() {
     echo "Installed-Size: $size" >>"$staging/DEBIAN/control"
     dpkg-deb --root-owner-group -Zxz --build "$staging" "$DEBS" >&2
 }
+
+# skip_if_built FILE...: exit the calling build script when every FILE already
+# exists, so that re-running the full build (macos/build.sh, make all) skips
+# finished packages. REBUILD=1 forces a rebuild.
+skip_if_built() {
+    [[ "${REBUILD:-0}" == 1 ]] && return 0
+    local f
+    for f in "$@"; do [[ -e "$f" ]] || return 0; done
+    log "Already built: $(basename "$1") (REBUILD=1 to rebuild)"
+    exit 0
+}

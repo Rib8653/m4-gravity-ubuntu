@@ -8,7 +8,7 @@ step() { printf '\n== %s\n' "$*"; }
 
 step "shellcheck"
 if command -v shellcheck >/dev/null; then
-    mapfile -t bash_files < <(ls scripts/*.sh image/configure.sh tests/*.sh platform/libexec/firstboot-user.sh)
+    mapfile -t bash_files < <(ls scripts/*.sh image/configure.sh tests/*.sh platform/libexec/firstboot-user.sh macos/*.sh)
     mapfile -t sh_files < <(ls platform/sbin/* platform/kernel/* platform/initramfs-tools/hooks/* \
         platform/initramfs-tools/scripts/*/* platform/libexec/setup-swap.sh platform/libexec/install-extras.sh \
         platform/libexec/firstboot-grub.sh)
@@ -19,7 +19,7 @@ else
 fi
 
 step "syntax"
-for f in scripts/*.sh image/configure.sh platform/libexec/*.sh platform/sbin/* platform/kernel/* \
+for f in scripts/*.sh macos/*.sh image/configure.sh platform/libexec/*.sh platform/sbin/* platform/kernel/* \
          platform/initramfs-tools/hooks/* platform/initramfs-tools/scripts/*/*; do
     case "$(head -1 "$f")" in
         *bash*) bash -n "$f" || status=1 ;;

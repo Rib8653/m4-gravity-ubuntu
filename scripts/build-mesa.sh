@@ -20,6 +20,7 @@ need apt-get dpkg-buildpackage dch quilt git xz
 "$TOP/scripts/fetch-sources.sh" mesa
 BUILD="$WORK/build/mesa"
 VERSION="${MESA_UPSTREAM_VERSION}-${MESA_DEB_REVISION}"
+[[ "${MESA_RESUME:-0}" == 1 ]] || skip_if_built "$DEBS/libgl1-mesa-dri_${VERSION}_arm64.deb"
 UPVER="${MESA_UPSTREAM_VERSION}"
 # Packaging fixes for Ubuntu's 26.0 packaging on Mesa 26.3, applied to debian/rules
 # (idempotent):
